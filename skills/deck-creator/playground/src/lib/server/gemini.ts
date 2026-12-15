@@ -180,7 +180,7 @@ export interface GeminiImageResult {
 	}
 }
 
-const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image"
+const DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3"
 
 export function getImageModel(): string {
 	return process.env.GEMINI_IMAGE_MODEL || DEFAULT_IMAGE_MODEL

@@ -21,7 +21,7 @@ const { resolvePluginRoot } = await import(resolve(import.meta.dir, "../../../re
   throw new Error("Cannot find gemskills. Set GEMSKILLS_ROOT or: claude plugin install gemskills@b-open-io");
 });
 const PLUGIN_ROOT = resolvePluginRoot(import.meta.dir);
-const { callGeminiEdit } = await import(resolve(PLUGIN_ROOT, "utils.ts")) as typeof import("../../../utils");
+const { callGeminiEdit, getImageModel, resolveGeminiModelFlags } = await import(resolve(PLUGIN_ROOT, "utils.ts")) as typeof import("../../../utils");
 type GeminiImageResult = import("../../../utils").GeminiImageResult;
 const { getApiKey, loadImageRequired, loadImage, saveImage, parseArgs } = await import(resolve(PLUGIN_ROOT, "shared.ts")) as typeof import("../../../shared");
 const { openaiEdit, resolveImageModelFlag, resolveOpenAISize, parseOpenAIQuality } = await import(resolve(PLUGIN_ROOT, "providers/openai.ts")) as typeof import("../../../providers/openai");
@@ -50,7 +50,10 @@ if (!inputPath || !prompt) {
   console.error("  --transparent     Transparent PNG output (OpenAI background=transparent)");
   console.error("  --provider <name> openai (default when OPENAI_API_KEY is set; Image 2.6 Sunburst / Flare) or gemini");
   console.error("  --model <id>      flare | sunburst | gpt-image-2.6-flare | gpt-image-2.6-sunburst");
-  console.error("                    (sets openai + API model). Legacy gemini|openai aliases deprecated");
+  console.error("                    (sets openai + API model). Legacy gemini|openai aliases deprecated.");
+  console.error("                    A Gemini image id (e.g. gemini-nano-banana-3) selects gemini");
+  console.error("  --gemini-model <id> Gemini image model for this call (sets --provider gemini).");
+  console.error("                    Default: GEMINI_IMAGE_MODEL or gemini-nano-banana-3");
   process.exit(1);
 }
 
@@ -73,11 +76,17 @@ if (flags.negative) editCaps.push("negative");
 if (flags.mask) editCaps.push("mask");
 if (multi.input.length > 0) editCaps.push("multiRef");
 if (wantTransparent) editCaps.push("transparent");
-const modelFlag = resolveImageModelFlag(flags.model);
+// --gemini-model <id> (or --model <gemini id>) picks the Gemini image model and implies gemini.
+const geminiFlags = resolveGeminiModelFlags(flags);
+if (geminiFlags.error) {
+  console.error(`Error: ${geminiFlags.error}`);
+  process.exit(1);
+}
+const modelFlag = resolveImageModelFlag(geminiFlags.consumedModelFlag ? undefined : flags.model);
 if (modelFlag.deprecatedAlias) {
   console.error("Warning: --model as a provider alias is deprecated; use --provider instead.\n");
 }
-let editExplicit = flags.provider || modelFlag.provider;
+let editExplicit = flags.provider || (geminiFlags.model ? "gemini" : modelFlag.provider);
 // inpaint/outpaint mode, variation count, guidance, and seed are Gemini-only; the openai edit path ignores them.
 if ((flags.mode || flags.count || flags.guidance || flags.seed) && !editExplicit) editExplicit = "gemini";
 const { provider, source } = await resolveProvider("edit", { explicit: editExplicit, caps: editCaps });
@@ -127,6 +136,8 @@ if (provider === "openai") {
     if (refs.length > 0) options.referenceImages = refs;
   }
 
+  options.model = getImageModel(geminiFlags.model);
+  console.error(`Model: ${options.model}`);
   console.error("Editing image...\n");
   const result: GeminiImageResult = await callGeminiEdit(
     apiKey,
@@ -135,6 +146,7 @@ if (provider === "openai") {
     maskData || undefined,
     options
   );
+  console.log(`Model: ${result.model ?? options.model}`);
 
   for (let i = 0; i < result.images.length; i++) {
     const img = result.images[i];

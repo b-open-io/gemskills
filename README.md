@@ -4,7 +4,7 @@
 
 # Gemini Skills for Agents
 
-Claude Code and Codex plugin for Gemini-powered image generation, video generation, editing, and visual analysis. Powered by **Gemini 3.1 Pro** (`gemini-3.1-pro-preview`), **Nano Banana Pro** (`gemini-3-pro-image`), **Veo 3.1** (`veo-3.1-generate-preview`), and **Gemini 3 Flash**. 169 art styles, text-to-video, image-to-video, pixel avatars, presentation decks, and more.
+Claude Code and Codex plugin for Gemini-powered image generation, video generation, editing, and visual analysis. Powered by **Gemini 3.1 Pro** (`gemini-3.1-pro-preview`), **Nano Banana 3** (`gemini-nano-banana-3`, default Gemini image model), **Nano Banana Pro** (`gemini-3-pro-image`), **Veo 3.1** (`veo-3.1-generate-preview`), and **Gemini 3 Flash**. 169 art styles, text-to-video, image-to-video, pixel avatars, presentation decks, and more.
 
 Every image and video on this page was generated using gemskills.
 
@@ -71,7 +71,7 @@ Each key unlocks a provider:
 
 | Key | Unlocks | Get one |
 |-----|---------|---------|
-| `GEMINI_API_KEY` | Gemini Nano Banana Pro images (`gemini-3-pro-image`), Veo 3.1 video, style tiles (all 169 styles), dedicated negative prompts, SVG, segmentation, text/vision | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| `GEMINI_API_KEY` | Gemini images (Nano Banana 3 `gemini-nano-banana-3` by default; `--gemini-model <id>` or `GEMINI_IMAGE_MODEL` for others), Veo 3.1 video, style tiles (all 169 styles), dedicated negative prompts, SVG, segmentation, text/vision | [aistudio.google.com](https://aistudio.google.com/apikey) |
 | `OPENAI_API_KEY` | OpenAI **`gpt-image-2.6-sunburst`** (Sunburst default for finals; `--model flare` for fast drafts) image generation, masked editing, transparent PNG | [platform.openai.com](https://platform.openai.com/api-keys) |
 | `XAI_API_KEY` | xAI **`grok-imagine-image-2.0`** images (text-to-image only) + **`grok-imagine-video-1.5`** video | [console.x.ai](https://console.x.ai) |
 | `QUIVERAI_API_KEY` | `generate-svg` (Quiver Arrow) | [quiver.ai](https://quiver.ai) |
@@ -88,7 +88,7 @@ dedicated negative prompt routes to Gemini**. Force a provider with `--provider 
 `--model sunburst` (finals, default) or `--model flare` (fast drafts) selects the OpenAI variant.
 If the picked provider's key is missing, the script exits with the exact env var and where to get a key.
 
-| Feature | OpenAI GPT Image 2.6 | Gemini (Nano Banana Pro / Veo 3.1) | xAI (Grok Imagine) |
+| Feature | OpenAI GPT Image 2.6 | Gemini (Nano Banana 3 / Veo 3.1) | xAI (Grok Imagine) |
 |---|---|---|---|
 | Text-to-image | yes | yes | yes (`grok-imagine-image-2.0`) |
 | Image-to-image / reference images | yes (edits endpoint, up to 16) | yes (up to 14) | no |
@@ -358,7 +358,8 @@ Use ask-gemini for prompt refinement, design critique, and full page redesigns f
 
 ## Why Gemini
 
-- **Nano Banana Pro**: Google's latest image generation model with thinking capabilities
+- **Nano Banana 3** (`gemini-nano-banana-3`): Google's newest image generation and editing model, default for the Gemini path
+- **Nano Banana Pro** (`gemini-3-pro-image`): thinking image model for complex instructions and dense text (`--gemini-model gemini-3-pro-image`)
 - **Veo 3.1**: Text-to-video and image-to-video with native audio generation
 - **[169 art styles](STYLES.md)**: Curated style library with AI-generated tile references for visual adherence
 - **Multi-image input**: Up to 14 reference images for character consistency and scene composition

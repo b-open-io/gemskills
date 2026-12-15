@@ -5,7 +5,7 @@ description: This skill should be used when the user asks to "edit an image", "m
 
 # Edit Image
 
-Edit images using Nano Banana Pro (`gemini-3-pro-image`).
+Edit images with OpenAI GPT Image 2.6 (`gpt-image-2.6-sunburst`) or Gemini Nano Banana 3 (`gemini-nano-banana-3`, or any Gemini image model via `--gemini-model`).
 
 ## When to Use
 
@@ -79,9 +79,23 @@ bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/edit-image/scri
 
 ## Models & Providers
 
-Default provider is **`gemini`** (`gemini-3-pro-image`, Nano Banana Pro) — best
+When `--provider` is omitted, auto-pick ranks `openai > gemini`: OpenAI is used when
+`OPENAI_API_KEY` is set, otherwise Gemini. Gemini-only flags (`--mode`, `--count`,
+`--seed`, `--guidance`, `--negative`) route to Gemini.
+
+The **`gemini`** path uses **`gemini-nano-banana-3`** (Nano Banana 3) by default — best
 for conversational/semantic edits, style-consistent edits, dedicated negatives,
-and multi-image composition. No Vertex AI credentials required.
+and multi-image composition. No Vertex AI credentials required. Pick another
+Gemini model per call with `--gemini-model <id>` (or `--model <gemini id>`); this
+also sets `--provider gemini`. Precedence: flag → `GEMINI_IMAGE_MODEL` →
+`gemini-nano-banana-3`. The script prints `Model: <id>` on stdout. Models and
+their `--size`/`--aspect` values are listed in the generate-image skill
+("Gemini image models").
+
+```bash
+bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/edit-image/scripts/edit.ts photo.png "make the sky golden hour" --gemini-model gemini-nano-banana-3 --size 2K
+bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/edit-image/scripts/edit.ts poster.png "fix the headline typo" --gemini-model gemini-3-pro-image
+```
 
 Pass `--provider openai` (or `--model flare|sunburst`) to use **Image 2.6**
 (`gpt-image-2.6-sunburst` default, `gpt-image-2.6-flare` for fast drafts) for masked
@@ -94,4 +108,4 @@ Style tiles remain Gemini-only.
 After the provider is resolved, tune the prompt with the matching guide:
 `providers/prompts/edit.gemini.md` or `providers/prompts/edit.openai.md`.
 
-> Models verified live: 2026-11-07 (`gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`; `gemini-3-pro-image` by docs only, Gemini key was rejected, so Gemini was not live-tested). If a newer generation exists, STOP and suggest a PR to `b-open-io/gemskills`.
+> Models verified live: 2026-11-07 (`gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`; Gemini verified live 2026-12-15: `gemini-nano-banana-3` edit at 1K). If a newer generation exists, STOP and suggest a PR to `b-open-io/gemskills`.

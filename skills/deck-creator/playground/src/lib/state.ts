@@ -64,7 +64,7 @@ export const initialState: DeckState = {
 	initialized: false,
 	models: {
 		text: "gemini-3.1-pro-preview",
-		image: "gemini-3.1-flash-image",
+		image: "gemini-nano-banana-3",
 		video: "veo-3.1-generate-preview",
 	},
 }

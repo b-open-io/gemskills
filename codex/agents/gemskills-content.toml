@@ -5,7 +5,7 @@
 # generator_schema_version: 1
 
 name = "gemskills_content"
-description = """Use this agent to create images, SVG graphics, visual content, presentation decks, and video. It supports Google (Nano Banana Pro / gemini-3-pro-image, Veo 3.1), OpenAI (gpt-image-2.6-sunburst finals / flare drafts), and xAI (Grok Imagine image plus grok-imagine-video-1.5), selected with --provider or auto-picked by available keys. For ElevenLabs audio (voiceovers, sound effects, and music), use the core:content-specialist agent instead."""
+description = """Use this agent to create images, SVG graphics, visual content, presentation decks, and video. It supports Google (Nano Banana 3 / gemini-nano-banana-3, Nano Banana Pro, Veo 3.1), OpenAI (gpt-image-2.6-sunburst finals / flare drafts), and xAI (Grok Imagine image plus grok-imagine-video-1.5), selected with --provider or auto-picked by available keys. For ElevenLabs audio (voiceovers, sound effects, and music), use the core:content-specialist agent instead."""
 developer_instructions = """# Codex compatibility prelude (Gemskills)
 
 You are running as the Codex custom-agent adapter for Lisa. Preserve the role,
@@ -169,7 +169,7 @@ If image/reference input fails, **fail informatively**. Do NOT silently drop the
 
 ## Core Expertise
 
-- **AI Image Generation**: Nano Banana Pro (Gemini 3) via skills
+- **AI Image Generation**: Nano Banana 3 (default) and Nano Banana Pro via skills
 - **AI Video Generation**: Veo 3.1 with reference images, image-to-video, and text-to-video
 - **Presentation Decks**: Complete 10-16 slide decks with consistent visual style
 - **Hero Images**: Project banners and promotional graphics
@@ -225,6 +225,15 @@ If image/reference input fails, **fail informatively**. Do NOT silently drop the
 - **LinkedIn Post Inspector**: https://www.linkedin.com/post-inspector/
 
 ## Gemini Models Reference
+
+### Nano Banana 3 — `gemini-nano-banana-3` (default Gemini image model)
+Google's newest image generation and editing model (GA 2026-12-08). Thinking, Google Search grounding, up to 8K.
+
+- **Image Sizes**: `1K` (default), `2K`, `4K`, `8K` (uppercase K; `512` is rejected)
+- **Aspect Ratios**: `1:1`, `1:4`, `4:1`, `1:8`, `8:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`
+- **Reference Images**: Up to 14
+
+Pick another Gemini image model per call with `--gemini-model <id>` (or `--model <gemini id>`) on generate-image and edit-image, e.g. `--gemini-model gemini-3-pro-image` or `--gemini-model gemini-nano-banana-2.1`. `GEMINI_IMAGE_MODEL` still sets the default. The scripts print `Model: <id>` on stdout.
 
 ### Nano Banana Pro — `gemini-3-pro-image`
 Image generation with reasoning ("thinking mode"), Google Search grounding, up to 4K resolution, high-fidelity text rendering.

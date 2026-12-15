@@ -8,7 +8,9 @@ Shared reference for all gemskills. Last verified: **February 2026**.
 |---|---|---|---|
 | `gemini-3.1-pro-preview` | Gemini 3.1 Pro | Complex reasoning, text, code, agentic workflows | 1M tokens |
 | `gemini-3.5-flash` | Gemini 3 Flash | Fast balanced text/multimodal | 1M tokens |
-| `gemini-3-pro-image` | Nano Banana Pro | Image generation AND editing | 1M tokens |
+| `gemini-nano-banana-3` | Nano Banana 3 | Image generation AND editing (default image model) | 131K tokens |
+| `gemini-nano-banana-2.1` | Nano Banana 2.1 | Flash-tier image generation and editing | 65K tokens |
+| `gemini-3-pro-image` | Nano Banana Pro | Image generation AND editing (thinking, dense text) | 131K tokens |
 | `veo-3.1-generate-preview` | Veo 3.1 | Video generation (text/image-to-video) | N/A |
 
 **Gemini 3.1 Pro** (`gemini-3.1-pro-preview`) is the latest reasoning model with improved software engineering, agentic tool use, and animated SVG generation. Replaces `gemini-3-pro-preview`.
@@ -21,7 +23,8 @@ Shared reference for all gemskills. Last verified: **February 2026**.
 
 All models below Gemini 3 are legacy and deprecated:
 - `gemini-2.5-flash`, `gemini-2.5-pro` - Deprecated
-- `gemini-2.5-flash-image` - Deprecated (use `gemini-3-pro-image`)
+- `gemini-2.5-flash-image` - Legacy (use `gemini-nano-banana-3`)
+- `gemini-3.1-flash-image` - Deprecated by Google 2026-10-06 (use `gemini-nano-banana-2.1` or `gemini-nano-banana-3`)
 - `gemini-2.0-*`, `gemini-1.5-*` - Deprecated
 
 ## Self-Correcting Instruction
@@ -57,5 +60,5 @@ gemskills supports pinning models via environment variables:
 |---|---|---|
 | `GEMINI_TEXT_MODEL` | `gemini-3.1-pro-preview` | Text/reasoning model |
 | `GEMINI_FLASH_MODEL` | `gemini-3.5-flash` | Fast multimodal model |
-| `GEMINI_IMAGE_MODEL` | `gemini-3-pro-image` | Image gen/edit model |
+| `GEMINI_IMAGE_MODEL` | `gemini-nano-banana-3` | Image gen/edit model (per call: `--gemini-model <id>`) |
 | `GEMINI_VIDEO_MODEL` | `veo-3.1-generate-preview` | Video generation model |
