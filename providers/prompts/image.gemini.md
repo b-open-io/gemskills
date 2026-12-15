@@ -1,11 +1,11 @@
 ---
 provider: gemini
 task: image
-model: gemini-3-pro-image
+model: gemini-nano-banana-3
 version: 1
 ---
 
-# Prompt guide — Gemini Nano Banana Pro (`gemini-3-pro-image`)
+# Prompt guide — Gemini Nano Banana (`gemini-nano-banana-3` default; also Nano Banana Pro `gemini-3-pro-image`)
 
 Gemini is the full-featured default: rich scene description, style tiles,
 up to 14 reference images, negative prompts, transparency, and 1K/2K/4K sizes.

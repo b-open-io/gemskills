@@ -99,7 +99,7 @@ async function main() {
 
         const result = await callGeminiImage(apiKey, style.tilePrompt, {
           aspectRatio: "1:1",
-          imageSize: "512",
+          imageSize: "1K", // 512 is rejected by Nano Banana 3/2.1 (and was returned as 1K by 3.1 Flash anyway)
         });
 
         if (result.images.length > 0) {

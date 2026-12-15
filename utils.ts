@@ -24,6 +24,7 @@ export interface GeminiResult {
 }
 
 export interface GeminiImageResult {
+  model?: string;  // Gemini model id that served the request
   text?: string;
   images: Array<{ mimeType: string; data: string }>;
   usage?: {
@@ -60,7 +61,7 @@ export interface GeminiSegmentResult {
 // Default models - override via environment variables
 const DEFAULT_TEXT_MODEL = 'gemini-3.1-pro-preview';
 const DEFAULT_FLASH_MODEL = 'gemini-3.5-flash';
-const DEFAULT_IMAGE_MODEL = 'gemini-3.1-flash-image';
+const DEFAULT_IMAGE_MODEL = 'gemini-nano-banana-3';
 const DEFAULT_VIDEO_MODEL = 'veo-3.1-generate-preview';
 const DEFAULT_SVG_MODEL = 'arrow-preview';
 
@@ -74,19 +75,52 @@ export type ImageModelCapabilities = {
   knownBugs?: string[];
 };
 
+// Wide/tall ratios (1:4, 4:1, 1:8, 8:1) are documented for Nano Banana 3, 2.1, and 2.
+const EXTENDED_ASPECT_RATIOS = ['1:1', '1:4', '4:1', '1:8', '8:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+const STANDARD_ASPECT_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+
+const GEMINI_3_PRO_IMAGE: ImageModelCapabilities = {
+  imageSizeValues: ['1K', '2K', '4K'],
+  aspectRatioValues: STANDARD_ASPECT_RATIOS,
+  maxInputImages: 14,
+  knownBugs: ['imageSize ignored in Node.js SDK, always returns 1K'],
+};
+
+const GEMINI_3_1_FLASH_IMAGE: ImageModelCapabilities = {
+  imageSizeValues: ['512', '1K', '2K', '4K'],
+  aspectRatioValues: EXTENDED_ASPECT_RATIOS,
+  maxInputImages: 14,
+  knownBugs: ['imageSize 512 silently ignored, always returns 1K', 'deprecated by Google (2026-10-06); use gemini-nano-banana-2.1 or gemini-nano-banana-3'],
+};
+
 export const IMAGE_MODEL_CAPABILITIES: Record<string, ImageModelCapabilities> = {
-  'gemini-3.1-flash-image': {
-    imageSizeValues: ['512', '1K', '2K', '4K'],
-    aspectRatioValues: ['1:1', '1:4', '4:1', '1:8', '8:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
+  // Nano Banana 3 — GA 2026-12-08, Google's recommended model for new projects.
+  // Live-checked 2026-12-15: 8:1 @ 1K → 2816x352; aspectRatio 1:1 + 2K with 3 inputs OK; 512 → HTTP 400.
+  'gemini-nano-banana-3': {
+    imageSizeValues: ['1K', '2K', '4K', '8K'],
+    aspectRatioValues: EXTENDED_ASPECT_RATIOS,
     maxInputImages: 14,
-    knownBugs: ['imageSize 512 silently ignored, always returns 1K'],
   },
-  'gemini-3-pro-image': {
+  // Nano Banana 2.1 — GA 2026-10-06, Flash tier, replaces gemini-3.1-flash-image.
+  // Live-checked 2026-12-15: 1:8 @ 1K → 352x2928; aspectRatio 1:1 + 2K with 3 inputs OK; 512 → HTTP 400.
+  'gemini-nano-banana-2.1': {
     imageSizeValues: ['1K', '2K', '4K'],
-    aspectRatioValues: ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
+    aspectRatioValues: EXTENDED_ASPECT_RATIOS,
     maxInputImages: 14,
-    knownBugs: ['imageSize ignored in Node.js SDK, always returns 1K'],
   },
+  // Nano Banana 2 Lite — fastest/cheapest. Live-checked 2026-12-15: 16:9 @ 1K → 1376x768.
+  'gemini-3.1-flash-lite-image': {
+    imageSizeValues: ['1K', '2K', '4K'],
+    aspectRatioValues: STANDARD_ASPECT_RATIOS,
+    maxInputImages: 14,
+    knownBugs: ['not optimized for multiple reference images or multi-turn editing (per Google docs)', 'only 1K output live-verified'],
+  },
+  'gemini-3.1-flash-image': GEMINI_3_1_FLASH_IMAGE,
+  'gemini-3.1-flash-image-preview': GEMINI_3_1_FLASH_IMAGE,
+  // Nano Banana Pro — Google's "premium" thinking image model for complex instructions and text.
+  'gemini-3-pro-image': GEMINI_3_PRO_IMAGE,
+  'gemini-3-pro-image-preview': GEMINI_3_PRO_IMAGE,
+  'nano-banana-pro-preview': GEMINI_3_PRO_IMAGE,
   'imagen-4.0-generate-001': {
     imageSizeValues: ['1K', '2K'],
     aspectRatioValues: ['1:1', '3:4', '4:3', '9:16', '16:9'],
@@ -115,7 +149,7 @@ export function validateImageOptions(
   const caps = IMAGE_MODEL_CAPABILITIES[model];
   if (!caps) {
     const known = Object.keys(IMAGE_MODEL_CAPABILITIES).join(', ');
-    return `Unknown image model "${model}". Known models: ${known}. Set GEMINI_IMAGE_MODEL to a known model.`;
+    return `Unknown image model "${model}". Known models: ${known}. Pass --gemini-model <id> or set GEMINI_IMAGE_MODEL to a known model.`;
   }
 
   if (options.imageSize) {
@@ -159,8 +193,53 @@ export function getFlashModel(): string {
   return process.env.GEMINI_FLASH_MODEL || DEFAULT_FLASH_MODEL;
 }
 
-export function getImageModel(): string {
-  return process.env.GEMINI_IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
+/** Image model for Gemini calls: explicit override, then GEMINI_IMAGE_MODEL, then the default. */
+export function getImageModel(override?: string): string {
+  return override || process.env.GEMINI_IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
+}
+
+/** True for Gemini image ids that run through generateContent (excludes Imagen). */
+export function isGeminiImageModel(model: string | undefined): boolean {
+  return !!model && model in IMAGE_MODEL_CAPABILITIES && !model.startsWith('imagen-');
+}
+
+/**
+ * Resolve the per-call Gemini image model from CLI flags.
+ * `--gemini-model <id>` or `--model <gemini id>` both select a Gemini model and imply --provider gemini.
+ * Returns `model` undefined when no Gemini model was requested (env/default apply).
+ */
+export function resolveGeminiModelFlags(flags: Record<string, string | undefined>): {
+  model?: string;
+  consumedModelFlag: boolean;
+  error?: string;
+} {
+  let model = flags['gemini-model'];
+  let consumedModelFlag = false;
+  if (isGeminiImageModel(flags.model)) {
+    if (model && model !== flags.model) {
+      return { consumedModelFlag: true, error: `--model ${flags.model} conflicts with --gemini-model ${model}.` };
+    }
+    model = flags.model;
+    consumedModelFlag = true;
+  }
+  if (!model) return { consumedModelFlag };
+  if (!isGeminiImageModel(model)) {
+    const known = Object.keys(IMAGE_MODEL_CAPABILITIES).filter((m) => !m.startsWith('imagen-')).join(', ');
+    return { consumedModelFlag, error: `Unknown Gemini image model "${model}". Known: ${known}.` };
+  }
+  if (flags.provider && flags.provider !== 'gemini') {
+    return { consumedModelFlag, error: `--gemini-model ${model} needs --provider gemini (got --provider ${flags.provider}).` };
+  }
+  return { model, consumedModelFlag };
+}
+
+/** Build imageConfig with only the fields the model accepts (e.g. some models reject aspectRatio). */
+function buildImageConfig(model: string, options: { aspectRatio?: string; imageSize?: string }): ImageConfig {
+  const caps = IMAGE_MODEL_CAPABILITIES[model];
+  const imageConfig: ImageConfig = {};
+  if (options.imageSize && caps?.imageSizeValues !== null) imageConfig.imageSize = options.imageSize;
+  if (options.aspectRatio && caps?.aspectRatioValues !== null) imageConfig.aspectRatio = options.aspectRatio;
+  return imageConfig;
 }
 
 function getVideoModel(): string {
@@ -313,7 +392,7 @@ export async function callGeminiWithMessages(
   };
 }
 
-// Image generation using Gemini 3 Pro (Nano Banana Pro)
+// Image generation using Gemini native image models (default: Nano Banana 3)
 export async function callGeminiImage(
   apiKey: string,
   prompt: string,
@@ -326,9 +405,10 @@ export async function callGeminiImage(
     seed?: number;
     inputImage?: Image;
     inputImages?: Image[];  // Multiple reference images (up to 14)
+    model?: string;  // Per-call Gemini image model (overrides GEMINI_IMAGE_MODEL)
   } = {}
 ): Promise<GeminiImageResult> {
-  const model = getImageModel();
+  const model = getImageModel(options.model);
 
   // Validate options against model capabilities before calling API
   const validationError = validateImageOptions(model, {
@@ -358,9 +438,10 @@ export async function callGeminiImage(
   parts.push({ text: prompt });
 
   // ImageConfig only supports aspectRatio and imageSize in Gemini API
-  const imageConfig: ImageConfig = {};
-  if (options.imageSize) imageConfig.imageSize = options.imageSize;
-  if (options.aspectRatio) imageConfig.aspectRatio = options.aspectRatio;
+  const imageConfig = buildImageConfig(model, {
+    imageSize: options.imageSize as string | undefined,
+    aspectRatio: options.aspectRatio as string | undefined,
+  });
 
   const config: GenerateContentConfig = {
     responseModalities: ['IMAGE', 'TEXT'],
@@ -411,6 +492,7 @@ export async function callGeminiImage(
   }
 
   return {
+    model,
     text,
     images,
     usage: response.usageMetadata ? {
@@ -495,7 +577,7 @@ export async function callGeminiUpscale(
   return { images };
 }
 
-// Edit image using Gemini native image generation (Nano Banana Pro)
+// Edit image using Gemini native image models (default: Nano Banana 3)
 export async function callGeminiEdit(
   apiKey: string,
   prompt: string,
@@ -512,9 +594,10 @@ export async function callGeminiEdit(
     referenceImages?: Image[];
     aspectRatio?: string;
     imageSize?: string;
+    model?: string;  // Per-call Gemini image model (overrides GEMINI_IMAGE_MODEL)
   } = {}
 ): Promise<GeminiImageResult> {
-  const model = getImageModel();
+  const model = getImageModel(options.model);
 
   // Validate options against model capabilities before calling API
   const validationError = validateImageOptions(model, {
@@ -569,9 +652,7 @@ export async function callGeminiEdit(
 
   parts.push({ text: editPrompt });
 
-  const imageConfig: ImageConfig = {};
-  if (options.aspectRatio) imageConfig.aspectRatio = options.aspectRatio;
-  if (options.imageSize) imageConfig.imageSize = options.imageSize;
+  const imageConfig = buildImageConfig(model, options);
 
   const config: GenerateContentConfig = {
     responseModalities: ['IMAGE', 'TEXT'],
@@ -588,7 +669,7 @@ export async function callGeminiEdit(
 
   const requests = Array.from({ length: count }, () =>
     ai.models.generateContent({
-      model: getImageModel(),
+      model,
       contents: [{ role: 'user', parts }],
       config,
     })
@@ -609,7 +690,7 @@ export async function callGeminiEdit(
     }
   }
 
-  return { images };
+  return { model, images };
 }
 
 // Generate SVG via chat model

@@ -123,7 +123,7 @@ bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/browsing-styles
 bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/browsing-styles/scripts/generate_tiles.ts --concurrency 4 --skip-existing
 ```
 
-Tiles are saved to `assets/tiles/<style-id>.png` (512x512 PNG).
+Tiles are saved to `assets/tiles/<style-id>.png` (1K, 1:1).
 
 ## Integration with generate-image
 

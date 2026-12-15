@@ -27,9 +27,9 @@ If `$ARGUMENTS` is `show`, stop here and just report that output to the user.
 
 | Task | Provider options (only offer those with a key present) |
 |------|--------------------------------------------------------|
-| image | **openai** `gpt-image-2.6-sunburst` (Sunburst default; `--model flare` for fast drafts — text/realism/transparency) · **gemini** Nano Banana Pro (style tiles, dedicated negative) · **xai** Grok Imagine 2.0 (fast) |
+| image | **openai** `gpt-image-2.6-sunburst` (Sunburst default; `--model flare` for fast drafts — text/realism/transparency) · **gemini** Nano Banana 3 `gemini-nano-banana-3` (style tiles, dedicated negative; `--gemini-model` picks another) · **xai** Grok Imagine 2.0 (fast) |
 | video | **xai** Grok Imagine Video 1.5 (newest i2v) · **gemini** Veo 3.1 (audio, 4K, refs) |
-| edit | **gemini** Nano Banana Pro (conversational, style tiles, dedicated negative) · **openai** Image 2.6 (masked inpaint/compose, transparent PNG) |
+| edit | **gemini** Nano Banana 3 (conversational, style tiles, dedicated negative) · **openai** Image 2.6 (masked inpaint/compose, transparent PNG) |
 
 Keys: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`. A missing key means that
 provider can't be a default — mention how to get it (aistudio.google.com,

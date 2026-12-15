@@ -23,7 +23,7 @@ const { resolvePluginRoot } = await import(resolve(import.meta.dir, "../../../re
   throw new Error("Cannot find gemskills. Set GEMSKILLS_ROOT or: claude plugin install gemskills@b-open-io");
 });
 const PLUGIN_ROOT = resolvePluginRoot(import.meta.dir);
-const { callGeminiImage, validateImageOptions, getImageModel } = await import(resolve(PLUGIN_ROOT, "utils.ts")) as typeof import("../../../utils");
+const { callGeminiImage, validateImageOptions, getImageModel, resolveGeminiModelFlags } = await import(resolve(PLUGIN_ROOT, "utils.ts")) as typeof import("../../../utils");
 type GeminiImageResult = import("../../../utils").GeminiImageResult;
 const { getApiKey, loadImage, saveImage, parseArgs, generateTimestampFilename } = await import(resolve(PLUGIN_ROOT, "shared.ts")) as typeof import("../../../shared");
 const { openaiImage, openaiEdit, resolveImageModelFlag, resolveOpenAISize, parseOpenAIQuality } = await import(resolve(PLUGIN_ROOT, "providers/openai.ts")) as typeof import("../../../providers/openai");
@@ -71,6 +71,7 @@ if (!prompt) {
   console.error("  --size <1K|2K|4K> Image size (default: model decides). openai also takes WxH,");
   console.error("                    e.g. 3840x1280 (edges divisible by 16, max edge 3840)");
   console.error("  --aspect <ratio>  gemini: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9");
+  console.error("                    (+ 1:4, 4:1, 1:8, 8:1 on gemini-nano-banana-3 / -2.1)");
   console.error("                    openai: any W:H from 1:3 to 3:1");
   console.error("  --quality <q>     openai only: low | medium | high | xhigh | max | auto (default auto)");
   console.error("  --negative <text> Negative prompt");
@@ -82,6 +83,9 @@ if (!prompt) {
   console.error("  --model <id>      flare | sunburst | gpt-image-2.6-flare | gpt-image-2.6-sunburst");
   console.error("                    (sets openai + API model). Legacy provider aliases");
   console.error("                    gemini|openai|xai|grok are deprecated — use --provider");
+  console.error("                    A Gemini image id (e.g. gemini-nano-banana-3) selects gemini");
+  console.error("  --gemini-model <id> Gemini image model for this call (sets --provider gemini).");
+  console.error("                    Default: GEMINI_IMAGE_MODEL or gemini-nano-banana-3");
   process.exit(1);
 }
 
@@ -141,12 +145,18 @@ if (inputPaths.length > 0) caps.push("multiRef");
 if (flags.negative) caps.push("negative");
 if (wantTransparent) caps.push("transparent");
 
+// --gemini-model <id> (or --model <gemini id>) picks the Gemini image model and implies gemini.
+const geminiFlags = resolveGeminiModelFlags(flags);
+if (geminiFlags.error) {
+  console.error(`Error: ${geminiFlags.error}`);
+  process.exit(1);
+}
 // --provider is preferred. --model is Sunburst/Flare (openai) or a deprecated provider alias.
-const modelFlag = resolveImageModelFlag(flags.model);
+const modelFlag = resolveImageModelFlag(geminiFlags.consumedModelFlag ? undefined : flags.model);
 if (modelFlag.deprecatedAlias) {
   console.error("Warning: --model as a provider alias is deprecated; use --provider instead.\n");
 }
-let explicit = flags.provider || modelFlag.provider;
+let explicit = flags.provider || (geminiFlags.model ? "gemini" : modelFlag.provider);
 const openaiModel = modelFlag.openaiModel;
 
 const { provider, source } = await resolveProvider("image", { explicit, caps });
@@ -177,7 +187,8 @@ function warnUnsupported(name: string) {
 }
 
 if (provider === "gemini") {
-  const imageModel = getImageModel();
+  const imageModel = getImageModel(geminiFlags.model);
+  options.model = imageModel;
   const validationError = validateImageOptions(imageModel, {
     imageSize: options.imageSize,
     aspectRatio: options.aspectRatio,
@@ -188,8 +199,10 @@ if (provider === "gemini") {
     process.exit(1);
   }
   const apiKey = getApiKey();
+  console.error(`Model: ${imageModel}`);
   console.error("Generating image...\n");
   const result: GeminiImageResult = await callGeminiImage(apiKey, finalPrompt, options);
+  console.log(`Model: ${result.model ?? imageModel}`);
 
   if (result.text) console.log(`Model comment: ${result.text}\n`);
 

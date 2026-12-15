@@ -1,11 +1,11 @@
 ---
 provider: gemini
 task: edit
-model: gemini-3-pro-image
+model: gemini-nano-banana-3
 version: 1
 ---
 
-# Prompt guide — Gemini Nano Banana Pro (edit)
+# Prompt guide — Gemini Nano Banana (edit; `gemini-nano-banana-3` default)
 
 Gemini is the default editor: conversational edits, inpainting, outpainting,
 style transfer, transparency, and multi-image composition. The detailed

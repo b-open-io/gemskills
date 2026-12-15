@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.73
+
+Newest Gemini image models (checked 2026-12-15 against the Gemini API model list, the image-generation guide, and the release notes).
+
+- **New default Gemini image model**: `gemini-nano-banana-3` (Nano Banana 3, GA 2026-12-08, Google's recommended model for new projects). It replaces `gemini-3.1-flash-image`, which Google deprecated on 2026-10-06. `GEMINI_IMAGE_MODEL` still overrides it.
+- **New models in the capability table**: `gemini-nano-banana-3` (1K/2K/4K/8K, 14 aspect ratios including 1:4, 4:1, 1:8, 8:1, 14 inputs), `gemini-nano-banana-2.1` (1K/2K/4K, same ratios, 14 inputs), `gemini-3.1-flash-lite-image` (1K/2K/4K, standard ratios), plus the preview aliases `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`, and `nano-banana-pro-preview`. Live checks: Nano Banana 3 at 8:1 1K, Nano Banana 2.1 at 1:8 1K, Flash Lite at 16:9 1K, and a Nano Banana 3 edit through `edit.ts`. Both Nano Banana 3 and 2.1 return HTTP 400 for `512`.
+- **Per-call Gemini model**: `generate-image` and `edit-image` take `--gemini-model <id>`, and `--model` also accepts a Gemini image id. Either one sets `--provider gemini` and stops with an error if another provider is named. The scripts print `Model: <id>` on stdout.
+- **imageConfig**: fields a model does not accept are left out of the request (none of the current image models need this).
+- **Style tiles** request `1K` instead of `512`. Nano Banana 3 rejects `512`, and `gemini-3.1-flash-image` returned 1K for it anyway.
+- **Docs**: edit-image no longer says edits default to `gemini-3-pro-image` on the Gemini path or that Gemini is the default edit provider (auto-pick is `openai > gemini`). `gemini-4-neon` is a text model, not an image model, and is not listed.
+- **OpenAI and xAI**: unchanged.
+
 ## 0.0.72
 
 GPT Image 2.6 default (checked 2026-11-07 against the OpenAI, xAI, and Google model lists).

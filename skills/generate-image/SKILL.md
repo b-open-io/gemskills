@@ -1,11 +1,11 @@
 ---
 name: generate-image
-description: This skill should be used when the user asks to "generate an image", "create a banner", "make artwork", "create an illustration", "generate a logo", "make a graphic", "design a header", "AI art", "img2img", "social share image", "OG image", "open graph image", "Twitter card", "hero image", "cover photo", "profile picture", "social media graphic", or needs AI image generation. Handles prompt rewriting and multi-provider image generation: OpenAI GPT Image 2.6 (default when OPENAI_API_KEY is set), Gemini Nano Banana Pro, and xAI Grok Imagine.
+description: This skill should be used when the user asks to "generate an image", "create a banner", "make artwork", "create an illustration", "generate a logo", "make a graphic", "design a header", "AI art", "img2img", "social share image", "OG image", "open graph image", "Twitter card", "hero image", "cover photo", "profile picture", "social media graphic", or needs AI image generation. Handles prompt rewriting and multi-provider image generation: OpenAI GPT Image 2.6 (default when OPENAI_API_KEY is set), Gemini Nano Banana 3 (default) or any Gemini image model via --gemini-model, and xAI Grok Imagine.
 ---
 
 # Generate Image
 
-Generate images with OpenAI GPT Image 2.6 (`gpt-image-2.6-sunburst` finals, `gpt-image-2.6-flare` drafts), Gemini Nano Banana Pro (`gemini-3-pro-image`), or xAI Grok Imagine (`grok-imagine-image-2.0`). Auto-pick prefers OpenAI when `OPENAI_API_KEY` is set; style tiles and negative prompts route to Gemini.
+Generate images with OpenAI GPT Image 2.6 (`gpt-image-2.6-sunburst` finals, `gpt-image-2.6-flare` drafts), Gemini Nano Banana 3 (`gemini-nano-banana-3`, or any Gemini image model via `--gemini-model`), or xAI Grok Imagine (`grok-imagine-image-2.0`). Auto-pick prefers OpenAI when `OPENAI_API_KEY` is set; style tiles and negative prompts route to Gemini.
 
 ## When to Use
 
@@ -220,7 +220,7 @@ Three providers, selected with `--provider` or **auto-picked** when omitted.
 
 | Provider | Model | Key | Strengths | Can't do |
 |----------|-------|-----|-----------|----------|
-| `gemini` (fallback; required for style tiles and negatives) | `gemini-3-pro-image` (Nano Banana Pro) | `GEMINI_API_KEY` | Style tiles, up to 14 reference images, dedicated negative prompts, **transparency**, 1K/2K/4K | — |
+| `gemini` (fallback; required for style tiles and negatives) | `gemini-nano-banana-3` (Nano Banana 3, default) — pick another with `--gemini-model` | `GEMINI_API_KEY` | Style tiles, up to 14 reference images, dedicated negative prompts, **transparency**, 1K/2K/4K/8K, wide 1:8–8:1 | — |
 | `openai` | **`gpt-image-2.6-sunburst`** (Sunburst, default, finals) / **`gpt-image-2.6-flare`** (Flare, fast drafts, `--model flare`) | `OPENAI_API_KEY` | Best **in-image text**, lighting/textures, complex instructions, detailed layouts, **transparent backgrounds**, custom sizes up to 3840px edge and 1:3–3:1 aspect, quality up to `max`, **image-to-image** (`--input`, up to 16, via the edits endpoint) | No style tiles, no dedicated negative param |
 | `xai` | `grok-imagine-image-2.0` | `XAI_API_KEY` | Fast, spicier; good when Gemini's filter blocks a benign prompt | Text-to-image only — no img2img/tiles/negative |
 
@@ -231,7 +231,7 @@ what the request needs**. Ranking is `openai > gemini > xai`.
 
 `--input` (img2img / reference images) is supported by **both openai and gemini**
 — openai routes it through the Image 2.6 edits endpoint, gemini through Nano
-Banana Pro (which also supports style tiles + up to 14 refs). So img2img
+Banana 3 (which also supports style tiles + up to 14 refs). So img2img
 auto-picks openai when its key is present; pass `--provider gemini` for Gemini's
 style-tile / multi-ref compositing.
 
@@ -259,7 +259,26 @@ bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/
 bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/scripts/generate.ts "panoramic website footer city" --model sunburst --aspect 3:1 --size 4K   # 3840x1280
 bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/scripts/generate.ts "app icon, rounded square" --model sunburst --transparent
 bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/scripts/generate.ts "watercolor fox" --provider xai
+# Pick a Gemini image model for this call (implies --provider gemini)
+bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/scripts/generate.ts "poster with dense small text" --gemini-model gemini-3-pro-image --size 2K
+bun run --cwd ${CLAUDE_PLUGIN_ROOT} ${CLAUDE_PLUGIN_ROOT}/skills/generate-image/scripts/generate.ts "panoramic skyline banner" --model gemini-nano-banana-3 --aspect 8:1
 ```
+
+### Gemini image models
+
+The Gemini path uses **`gemini-nano-banana-3`** (Nano Banana 3, GA 2026-12-08) unless you pick another model.
+Order of precedence: `--gemini-model <id>` (or `--model <gemini id>`) → `GEMINI_IMAGE_MODEL` → `gemini-nano-banana-3`.
+Choosing a Gemini model sets `--provider gemini`. The script prints `Model: <id>` on stdout.
+
+| Model id | Name | `--size` | `--aspect` | Max input images |
+|----------|------|----------|------------|------------------|
+| `gemini-nano-banana-3` (default) | Nano Banana 3 | 1K, 2K, 4K, 8K | 1:1, 1:4, 4:1, 1:8, 8:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 | 14 |
+| `gemini-nano-banana-2.1` | Nano Banana 2.1 (Flash tier) | 1K, 2K, 4K | same as Nano Banana 3 | 14 |
+| `gemini-3-pro-image` | Nano Banana Pro (thinking, dense text) | 1K, 2K, 4K | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 | 14 |
+| `gemini-3.1-flash-lite-image` | Nano Banana 2 Lite (fastest, cheapest) | 1K, 2K, 4K | same as Nano Banana Pro | 14 (not optimized for many refs) |
+| `gemini-3.1-flash-image` | Nano Banana 2 (deprecated by Google) | 512, 1K, 2K, 4K | same as Nano Banana 3 | 14 |
+
+`512` is rejected by Nano Banana 3 and 2.1. `gemini-4-neon` is a text model, not an image model.
 
 ### OpenAI size rules (Image 2.6)
 
@@ -267,7 +286,7 @@ The API accepts `auto` or `WIDTHxHEIGHT` where both edges are divisible by 16, t
 
 Cost is printed from the response `usage` with the published per-token prices (text input $5, image input $8, image output $30 per 1M tokens). Models without a price entry print "no price data".
 
-> Models verified live: 2026-11-07 (`gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`, `grok-imagine-image-2.0`). `gemini-3-pro-image` is by docs only (Gemini key rejected); Google's docs also list `gemini-nano-banana-2.1` (Flash tier) — not yet adopted. If a newer generation exists, STOP and suggest a PR to `b-open-io/gemskills`.
+> Models verified live: 2026-11-07 (`gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`, `grok-imagine-image-2.0`); 2026-12-15 (`gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`). If a newer generation exists, STOP and suggest a PR to `b-open-io/gemskills`.
 
 ## Reference Files
 
