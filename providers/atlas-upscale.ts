@@ -42,7 +42,7 @@ function requireAtlasKey(): string {
   const key = process.env.ATLASCLOUD_API_KEY;
   if (!key) {
     throw new Error(
-      "ATLASCLOUD_API_KEY environment variable is not set. Get a key at https://www.atlascloud.ai/",
+      "ATLASCLOUD_API_KEY environment variable is not set. Get a key at https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=gemskills",
     );
   }
   return key;

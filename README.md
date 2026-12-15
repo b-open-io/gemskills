@@ -75,7 +75,7 @@ Optional keys unlock additional providers for image/video/edit:
 | `OPENAI_API_KEY` | OpenAI **`gpt-image-2`** image generation + masked editing | [platform.openai.com](https://platform.openai.com/api-keys) |
 | `XAI_API_KEY` | xAI **Grok Imagine** image + **`grok-imagine-video-1.5`** video | [console.x.ai](https://console.x.ai) |
 | `REPLICATE_API_TOKEN` | Icon background removal; Veo reference-image / last-frame video | [replicate.com](https://replicate.com/account/api-tokens) |
-| `ATLASCLOUD_API_KEY` | Optional **`atlascloud/image-upscaler`** provider for 2x/4x upscaling | [atlascloud.ai](https://www.atlascloud.ai/) |
+| `ATLASCLOUD_API_KEY` | Optional **`atlascloud/image-upscaler`** provider for 2x/4x upscaling | [atlascloud.ai](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=gemskills) |
 
 ### Providers & auto-pick
 
